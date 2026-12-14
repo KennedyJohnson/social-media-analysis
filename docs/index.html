@@ -5,10 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Feed, Fed</title>
 <meta name="description" content="A data story built from one person's Instagram, Reddit, YouTube and Twitter data downloads: how recommendation algorithms and AI reshaped scrolling, and why doomscrolling works for the companies.">
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,400;0,6..72,500;1,6..72,400&family=Schibsted+Grotesk:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=7">
+<link rel="stylesheet" href="style.css?v=10">
 </head>
 <body>
 <main>
@@ -16,6 +13,20 @@
     <h1>Fourteen years of being fed</h1>
     <p class="lede">I downloaded what Instagram, Reddit, Google, Twitter and Snapchat keep on me, fourteen years of it, to see how feeds changed as recommendation algorithms took over. Everything here is a share or relative to its peak year, rounded. No counts, topics or names.</p>
   </header>
+
+  <nav class="toc" aria-label="Contents">
+    <ol>
+      <li><a href="#habit"><span class="n">01</span>Attention moved to whichever feed ranked hardest</a></li>
+      <li><a href="#algorithm"><span class="n">02</span>Who chose what showed up?</a></li>
+      <li><a href="#short"><span class="n">03</span>Short video eats everything</a></li>
+      <li><a href="#doom"><span class="n">04</span>Why the endless feed works, for them</a></li>
+      <li><a href="#feedback"><span class="n">05</span>Telling the machine "no" almost stopped</a></li>
+      <li><a href="#ai"><span class="n">06</span>Where AI fits</a></li>
+      <li><a href="#machine"><span class="n">07</span>Likes are training data</a></li>
+      <li><a href="#money"><span class="n">08</span>What likes are worth</a></li>
+      <li><a href="#platforms"><span class="n">09</span>How interests shifted</a></li>
+    </ol>
+  </nav>
 
   <section id="habit">
     <h2>Attention moved to whichever feed ranked hardest</h2>
@@ -146,17 +157,15 @@
     </div>
     <div class="card">
       <h3>Why it loops</h3>
-      <svg viewBox="0 0 900 150" role="img" aria-label="A loop: you like a post, the model updates its prediction, it shows more similar posts, you like more of them">
-        <g class="loop">
-          <rect x="10" y="45" width="190" height="60" rx="10"></rect><text x="105" y="80" text-anchor="middle" class="lbl">You like a cooking video</text>
-          <rect x="240" y="45" width="190" height="60" rx="10"></rect><text x="335" y="72" text-anchor="middle" class="lbl">Model raises its guess</text><text x="335" y="90" text-anchor="middle" class="lbl">that you like cooking</text>
-          <rect x="470" y="45" width="190" height="60" rx="10"></rect><text x="565" y="72" text-anchor="middle" class="lbl">Retrieval + ranking put</text><text x="565" y="90" text-anchor="middle" class="lbl">more cooking videos on top</text>
-          <rect x="700" y="45" width="190" height="60" rx="10"></rect><text x="795" y="72" text-anchor="middle" class="lbl">You see more of them,</text><text x="795" y="90" text-anchor="middle" class="lbl">so you like more of them</text>
-          <path d="M200 75 H236 M430 75 H466 M660 75 H696" marker-end="url(#arrow)"></path>
-          <path d="M795 105 V132 H105 V109" marker-end="url(#arrow)"></path>
-        </g>
-        <defs><marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="arrowhead"></path></marker></defs>
-      </svg>
+      <div class="loop-flow" role="img" aria-label="A loop: you like a cooking video, the model raises its guess that you like cooking, retrieval and ranking put more cooking videos on top, you see more of them and like more of them, then the loop repeats.">
+        <ol>
+          <li>You like a cooking video</li>
+          <li>The model raises its guess that you like cooking</li>
+          <li>Retrieval + ranking put more cooking videos on top</li>
+          <li>You see more of them, so you like more of them</li>
+        </ol>
+        <p class="loop-back">and the loop repeats</p>
+      </div>
     </div>
   </section>
 
@@ -232,7 +241,7 @@
 <script src="data_youtube.js"></script>
 <script src="data_trends.js"></script>
 <script src="data_twitter.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=9"></script>
 <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "3d8de94c97044ab3a52df3918fc58f61"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

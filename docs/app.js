@@ -1,6 +1,6 @@
 /* Charts for the combined social media data story. Plain SVG, no dependencies. Reads window.IG, RD, YT, TR, TW (trends only: shares and peak-relative values). */
 (function () {
-  const IG = window.IG, RD = window.RD, YT = window.YT, TR = window.TR;
+  const IG = window.IG, RD = window.RD, YT = window.YT, TR = window.TR, TW = window.TW;
   const NS = "http://www.w3.org/2000/svg";
   const fmt = new Intl.NumberFormat("en-US");
   const pct = (v, d = 0) => (v * 100).toFixed(d) + "%";
@@ -20,6 +20,7 @@
     $(container).replaceChildren(s);
     return s;
   }
+  const chartW = (id) => Math.max(280, Math.round(($(id) && $(id).clientWidth) || 900));
   function text(parent, x, y, str, attrs = {}) {
     const t = el("text", Object.assign({ x, y }, attrs), parent);
     t.textContent = str;
@@ -64,51 +65,88 @@
   function lines(id, series, { f = pct, max = null, events = [], y0 = 2013, H = 300 } = {}) {
     const all = series.flatMap((d) => Object.keys(d.data).map(Number));
     const lo = Math.max(y0, Math.min(...all)), hi = Math.max(...all);
-    const W = 900, L = 48, R = 16, T = 12, B = 28;
-    const s = svg(id, W, H);
+    const W = chartW(id), narrow = W < 520;
+    const L = narrow ? 38 : 48, R = narrow ? 10 : 16, T = 12, B = narrow ? 26 : 28;
+    const h = narrow ? Math.min(H, 250) : H;
+    const s = svg(id, W, h);
     const x = linear(lo, hi, L + 12, W - R - 12);
     const vmax = max || niceMax(Math.max(...series.flatMap((d) => Object.values(d.data))));
-    const y = linear(0, vmax, H - B, T);
+    const y = linear(0, vmax, h - B, T);
     yAxis(s, y, [0, vmax / 4, vmax / 2, (3 * vmax) / 4, vmax], L, W - R, f);
-    for (let yr = lo; yr <= hi; yr++) text(s, x(yr), H - 8, (hi - lo > 10 ? "'" + String(yr).slice(2) : String(yr)), { "text-anchor": "middle" });
+    // Year ticks, skipping some only when labels would collide.
+    const minGap = 26;
+    const keep = new Set([hi]);
+    let last = x(hi);
+    for (let yr = hi - 1; yr >= lo; yr--) {
+      if (last - x(yr) >= minGap) { keep.add(yr); last = x(yr); }
+    }
+    for (let yr = lo; yr <= hi; yr++) {
+      if (keep.has(yr)) text(s, x(yr), h - 8, (hi - lo > 10 ? "'" + String(yr).slice(2) : String(yr)), { "text-anchor": "middle" });
+    }
     events.forEach(([t, label], i) => {
-      el("line", { x1: x(t), x2: x(t), y1: T, y2: H - B, stroke: "var(--text-muted)", "stroke-dasharray": "4 4" }, s);
-      text(s, x(t) + 6, T + 12 + i * 16, label, { class: "lbl" });
+      el("line", { x1: x(t), x2: x(t), y1: T, y2: h - B, stroke: "var(--text-muted)", "stroke-dasharray": "4 4" }, s);
+      const end = x(t) > W - 120;
+      text(s, x(t) + (end ? -6 : 6), T + 12 + i * 16, label, { class: "lbl", "text-anchor": end ? "end" : "start" });
     });
     series.forEach((d) => {
       const pts = Object.entries(d.data).map(([k, v]) => [+k, v]).filter(([k]) => k >= lo).sort((a, b) => a[0] - b[0]);
       el("path", { d: pts.map(([k, v], i) => `${i ? "L" : "M"}${x(k)},${y(v)}`).join(""), fill: "none", stroke: d.color, "stroke-width": 2.5, "stroke-linejoin": "round" }, s);
-      pts.forEach(([k, v]) => el("circle", { cx: x(k), cy: y(v), r: 3.5, fill: d.color, stroke: "var(--surface-1)", "stroke-width": 1.5 }, s));
+      pts.forEach(([k, v]) => el("circle", { cx: x(k), cy: y(v), r: narrow ? 3 : 3.5, fill: d.color, stroke: "var(--surface-1)", "stroke-width": 1.5 }, s));
     });
     const step = (x(hi) - x(lo)) / Math.max(1, hi - lo);
     for (let yr = lo; yr <= hi; yr++) {
-      const hit = el("rect", { x: x(yr) - step / 2, y: T, width: step, height: H - T - B, fill: "transparent" }, s);
+      const hit = el("rect", { x: x(yr) - step / 2, y: T, width: step, height: h - T - B, fill: "transparent" }, s);
       hover(hit, () => `<b>${yr}</b><br>` + series.filter((d) => d.data[yr] != null)
         .map((d) => `<span class="chip" style="background:${d.color}"></span>${d.name} <span class="m">${f(d.data[yr])}</span>`).join("<br>"));
     }
     legend(id.replace(/-chart$/, "") + "-legend", series);
   }
 
-  function bars(id, labels, vals, tipFmt, color, { labelEvery = 1, axisFmt = pct, W = 900, H = 220 } = {}) {
-    const L = 44, R = 4, T = 8, B = 24;
-    const s = svg(id, W, H);
+  function bars(id, labels, vals, tipFmt, color, { labelEvery = 1, axisFmt = pct, H = 220, events = [] } = {}) {
+    const W = chartW(id), narrow = W < 520;
+    const L = narrow ? 40 : 44, R = 4, T = 8, B = 24;
+    const h = narrow ? Math.min(H, 200) : H;
+    const s = svg(id, W, h);
     const max = niceMax(Math.max(...vals));
-    const y = linear(0, max, H - B, T);
+    const y = linear(0, max, h - B, T);
     yAxis(s, y, [0, max / 2, max], L, W - R, axisFmt);
     const bw = (W - L - R) / vals.length;
+    events.forEach((t) => {
+      const x = L + t * (W - L - R);
+      el("line", { x1: x, x2: x, y1: T, y2: h - B, stroke: "var(--text-muted)", "stroke-dasharray": "4 4" }, s);
+    });
     vals.forEach((v, i) => {
-      const x = L + i * bw + 2, top = y(v), base = H - B, w = bw - 4;
-      const r = Math.min(4, (base - top) / 2, w / 2);
+      const x = L + i * bw + 2, top = y(v), base = h - B, w = bw - 4;
+      const r = Math.min(4, (base - top) / 2, w / 2, 6);
       el("path", { d: `M${x},${base}V${top + r}Q${x},${top} ${x + r},${top}H${x + w - r}Q${x + w},${top} ${x + w},${top + r}V${base}Z`, fill: color }, s);
-      const hit = el("rect", { x: L + i * bw, y: T, width: bw, height: H - B - T, fill: "transparent" }, s);
+      const hit = el("rect", { x: L + i * bw, y: T, width: bw, height: h - B - T, fill: "transparent" }, s);
       hover(hit, () => `<b>${labels[i]}</b><br>${tipFmt(v)}`);
-      if (i % labelEvery === 0) text(s, x + w / 2, H - 6, labels[i], { "text-anchor": "middle" });
+      if (i % labelEvery === 0) text(s, x + w / 2, h - 6, labels[i], { "text-anchor": "middle" });
+    });
+  }
+
+  // Horizontal bars for named categories: labels stay flat and readable at any width.
+  function hbars(id, labels, vals, tipFmt, color, { f = pct } = {}) {
+    const W = chartW(id), narrow = W < 520;
+    const lw = narrow ? 102 : 150, gap = 8, rw = narrow ? 36 : 44, rowH = narrow ? 28 : 30;
+    const h = vals.length * rowH + 4;
+    const s = svg(id, W, h);
+    const max = niceMax(Math.max(...vals));
+    const bx = lw + gap, bwMax = W - bx - rw;
+    vals.forEach((v, i) => {
+      const cy = i * rowH + rowH / 2 + 2;
+      text(s, lw, cy + 4, labels[i], { "text-anchor": "end", class: "lbl" });
+      el("rect", { x: bx, y: cy - 7, width: bwMax, height: 14, fill: "var(--grid)" }, s);
+      const w = Math.max(2, (v / max) * bwMax);
+      el("rect", { x: bx, y: cy - 7, width: w, height: 14, fill: color }, s);
+      text(s, bx + w + 6, cy + 4, f(v), { "text-anchor": "start" });
+      const hit = el("rect", { x: 0, y: i * rowH, width: W, height: rowH, fill: "transparent" }, s);
+      hover(hit, () => `<b>${labels[i]}</b><br>${tipFmt(v)}`);
     });
   }
 
   // ---- data shaping -----------------------------------------------------------
   // Everything here is a share or a value relative to its peak year (peak = 1). No raw counts.
-  const TW = window.TW;
   const Y = YT.per_year, A = IG.algorithm, RY = RD.per_year;
   const yt = (k) => Object.fromEntries(Y.filter((d) => d[k] != null).map((d) => [d.year, d[k]]));
   const ig = (k) => Object.fromEntries(A.map((d) => [d.year, d[k]]));
@@ -122,6 +160,7 @@
   const round5 = (v) => Math.round(v * 20) * 5 + "%";
   const idx = (v) => Math.round(v * 100) + "% of peak";
 
+  function render() {
   // ---- hero --------------------------------------------------------------------
   const igPeak = A.reduce((b, r) => (r.growth > b.growth ? r : b));
   const yt25 = Y.find((d) => d.year === 2025);
@@ -143,11 +182,7 @@
   $("f-talk").innerHTML = `<b>From participant to audience.</b> Recently it's been about ${Math.round(YT.likes_per_comment_recent / 10) * 10} YouTube likes for every comment` + (TW ? `, and hundreds of liked tweets for every one posted` : "") + `. Part of that is how much more there is to watch. About 6 billion people are online now, three quarters of the world (<a href="https://www.itu.int/itu-d/reports/statistics/2025/10/15/ff25-internet-use">ITU, 2025</a>), and since early 2025 about half of new articles on the web are mostly written by AI (<a href="https://www.axios.com/2026/05/15/human-vs-ai-written-articles">Graphite via Axios, 2026</a>). With that much being posted, there's less reason to add your own.`;
 
   const LQ = TR.lockdown.youtube, lq = Object.keys(LQ);
-  bars("lockdown", lq.map((k) => k.replace("Q", " Q")), lq.map((k) => LQ[k]), idx, COL.yt, { labelEvery: 2 });
-  (function markLockdown() {
-    const s = $("lockdown").querySelector("svg"), i = lq.indexOf("2020Q1"), bw = (900 - 44 - 4) / lq.length, x = 44 + (i + 0.67) * bw;
-    el("line", { x1: x, x2: x, y1: 8, y2: 196, stroke: "var(--text-muted)", "stroke-dasharray": "4 4" }, s);
-  })();
+  bars("lockdown", lq.map((k) => k.replace("Q", " Q")), lq.map((k) => LQ[k]), idx, COL.yt, { labelEvery: 2, events: [(lq.indexOf("2020Q1") + 0.67) / lq.length] });
   $("f-lockdown").innerHTML = `<b>The pandemic went to YouTube and Reddit, not Instagram.</b> Instagram's jump came two years later with Reels: the feed pulled people in, not the free time.`;
 
   // ---- 02 algorithm ---------------------------------------------------------------
@@ -229,7 +264,12 @@
       ["Thousands", "of advertisers matched the account to a customer list on Instagram"],
     ]);
     const S = TW.sectors;
-    bars("tw-ads", S.map((d) => d.sector.split(/[ ,]/)[0]), S.map((d) => d.share), (v) => round5(v) + " of advertisers", "var(--tw)", { H: 200 });
+    hbars("tw-ads", S.map((d) => d.sector.split(/[,&]/)[0].trim()), S.map((d) => d.share), (v) => round5(v) + " of advertisers", "var(--tw)", { f: (v) => round5(v) });
     $("f-tw").innerHTML = `<b>Every like is a line in an ad profile.</b> The two biggest topics in Twitter's list made up ${round5(TW.top2_interest_share)} of the interests it inferred, but only about ${round5(TW.top2_like_share)} of liked tweets. The profile leans toward what advertisers want to buy, not what was liked.`;
   })();
+  }
+
+  render();
+  let resizeTimer;
+  addEventListener("resize", () => { clearTimeout(resizeTimer); resizeTimer = setTimeout(render, 120); });
 })();
